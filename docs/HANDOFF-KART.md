@@ -196,11 +196,13 @@ node tests/tools/balance.mjs --items   # 每個角色、配備的平均圈速差
 | Claude GitHub App 沒裝，對任何 repo 都 403 | **已解決**，App 已裝好並連結 |
 | 雲端帳號對 `Diego96612/multiple_player_game` 沒有 write 權限 | **已解決**，`add_repo` 已掛上，權限是 admin/push，`push --dry-run` 通過 |
 | **computer use 在雲端 session 裡不存在** | 仍未解。唯一途徑是透過 Remote Control 連到本機，但那台電腦（周子謙）沒有把 `claude_code工作資料夾` 開放給雲端 session |
-| 雲端**沒有 Blender 也裝不起來**，`api.polyhaven.com` 被網路白名單擋住，而且**讀不到用量百分比** | 仍未解。Poly Haven 可以請需求方放行，Blender 和用量百分比沒辦法 |
+| 雲端沒有 Blender | **已解決**。用 nix 裝得起來：`nix --extra-experimental-features 'nix-command flakes' profile install nixpkgs#blender`，裝到的是 **Blender 5.3.1**（專案要 5.2 以上），`blender --background` 實測可用。`channels.nixos.org` 在網路白名單內。裝完要把 `$HOME/.nix-profile/bin` 加進 `PATH` |
+| `api.polyhaven.com` 被網路白名單擋住 | 未解，但可以用 `update_environment` 送卡片請需求方放行 |
+| **讀不到用量百分比** | 無解。雲端 session 沒有這個工具，所以「停在 95%」「停在 50%」只能以完成項目為準 |
 
-所以雲端現在**可以**接純程式的工作並直接推 `main`：HDRI 遊戲端整合、分段陰影、解析度與反鋸齒、照片材質尺寸、SSAO 與調色。
+所以雲端現在**可以**接幾乎全部的工作並直接推 `main`：HDRI 遊戲端整合、分段陰影、解析度與反鋸齒、照片材質尺寸、地面與岩石凹凸、SSAO 與調色，**以及 Blender 建模**（`npm run forge`、`tools/blender/`，也就是森林、裂谷、霓虹的建築重做）。瀏覽器測試也沒問題，Playwright 和 Chromium 是現成的。
 
-雲端**不能**接的：任何要 Blender 的工作（`npm run forge`、`tools/blender/`，也就是森林、裂谷、霓虹的建築重做）、要看用量百分比的停工點判斷、以及要碰本機檔案的事。
+雲端**仍然不能**做的只剩三件：讀用量百分比、computer use（不能操作需求方的電腦，但可以用 Playwright 開瀏覽器截圖做視覺驗收）、以及未經放行前連 Poly Haven。
 
 **最重要的前提**：雲端 clone 到的是 `main`（`c1babfc`），上面沒有任何 HDRI 的東西。**需求方必須先從桌面把那份未提交的 HDRI 改動推上 `main`，雲端才有東西可以接手。** 在那之前雲端只能從零重做，而那會和桌面那份衝突。
 
