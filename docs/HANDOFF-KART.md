@@ -187,16 +187,22 @@ node tests/tools/balance.mjs --items   # 每個角色、配備的平均圈速差
 
 需求方決定**回本機的 Claude 桌面 app 做**，不走雲端，也不另開 repo。原 repo `Diego96612/multiple_player_game` 繼續用。
 
-### 為什麼不用雲端
+### 雲端能做到哪裡（2026-12-28 實測，已更新）
 
-雲端 session 實測下來有四道關卡，而且解決了也只能接一小部分工作：
+原本雲端有四道關卡，**其中兩道已經解掉**：
 
-1. **Claude GitHub App 一個 repo 都沒裝**，所以雲端對任何 repo 都是 403，推不動。
-2. 雲端接的 GitHub 帳號是 `diegochou96612-collab`，對 `Diego96612/multiple_player_game` **沒有 write 權限**。
-3. **computer use 在雲端 session 裡不存在**。唯一取得途徑是透過 Remote Control 連到本機，但那台電腦（周子謙）沒有把 `claude_code工作資料夾` 開放給雲端 session。
-4. 雲端**沒有 Blender 也裝不起來**，`api.polyhaven.com` 也被網路白名單擋住，而且**讀不到用量百分比**，所以「做到 50% 停」這種停工點無法執行。
+| 關卡 | 狀態 |
+|---|---|
+| Claude GitHub App 沒裝，對任何 repo 都 403 | **已解決**，App 已裝好並連結 |
+| 雲端帳號對 `Diego96612/multiple_player_game` 沒有 write 權限 | **已解決**，`add_repo` 已掛上，權限是 admin/push，`push --dry-run` 通過 |
+| **computer use 在雲端 session 裡不存在** | 仍未解。唯一途徑是透過 Remote Control 連到本機，但那台電腦（周子謙）沒有把 `claude_code工作資料夾` 開放給雲端 session |
+| 雲端**沒有 Blender 也裝不起來**，`api.polyhaven.com` 被網路白名單擋住，而且**讀不到用量百分比** | 仍未解。Poly Haven 可以請需求方放行，Blender 和用量百分比沒辦法 |
 
-桌面 app 沒有這些問題：computer use 本來就能用，Blender、Poly Haven、以及本機那份未提交的 HDRI 改動都在同一台機器上。
+所以雲端現在**可以**接純程式的工作並直接推 `main`：HDRI 遊戲端整合、分段陰影、解析度與反鋸齒、照片材質尺寸、SSAO 與調色。
+
+雲端**不能**接的：任何要 Blender 的工作（`npm run forge`、`tools/blender/`，也就是森林、裂谷、霓虹的建築重做）、要看用量百分比的停工點判斷、以及要碰本機檔案的事。
+
+**最重要的前提**：雲端 clone 到的是 `main`（`c1babfc`），上面沒有任何 HDRI 的東西。**需求方必須先從桌面把那份未提交的 HDRI 改動推上 `main`，雲端才有東西可以接手。** 在那之前雲端只能從零重做，而那會和桌面那份衝突。
 
 ### 回桌面 app 之後，第一件事
 
