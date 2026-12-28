@@ -179,29 +179,77 @@ node tests/tools/balance.mjs --items   # 每個角色、配備的平均圈速差
 
 ---
 
-## 7. 新 repo 接到 Claude 的步驟
+## 7. 在桌面 app 繼續（2026-12-28 已決定）
 
-需求方要另開一個 repo 給 Claude 用。要讓雲端 session 能推送，必須滿足三件事：
+需求方決定**回本機的 Claude 桌面 app 做**，不走雲端，也不另開 repo。原 repo `Diego96612/multiple_player_game` 繼續用。
 
-1. **repo 的擁有者，要是 Claude 目前接著的那個 GitHub 帳號**（或該帳號有 Write 權限）。目前 Claude 接的是 `diegochou96612-collab`。原本的 `Diego96612/multiple_player_game` 這個帳號沒有 write 權限，所以雲端推不上去，這就是要另開 repo 的原因。
-2. **Claude 的 GitHub App 要裝在這個新 repo 上**。到 https://claude.ai/connect-github 設定。
-3. **開新 session 時要把這個 repo 選進來**。session 的 repo 是啟動時決定的，啟動後才想加會比較麻煩。
+### 為什麼不用雲端
 
-### 建議做法
+雲端 session 實測下來有四道關卡，而且解決了也只能接一小部分工作：
 
-因為原 repo 推不上去，實務上最順的路是：
+1. **Claude GitHub App 一個 repo 都沒裝**，所以雲端對任何 repo 都是 403，推不動。
+2. 雲端接的 GitHub 帳號是 `diegochou96612-collab`，對 `Diego96612/multiple_player_game` **沒有 write 權限**。
+3. **computer use 在雲端 session 裡不存在**。唯一取得途徑是透過 Remote Control 連到本機，但那台電腦（周子謙）沒有把 `claude_code工作資料夾` 開放給雲端 session。
+4. 雲端**沒有 Blender 也裝不起來**，`api.polyhaven.com` 也被網路白名單擋住，而且**讀不到用量百分比**，所以「做到 50% 停」這種停工點無法執行。
 
-1. 開一個新的私有 repo（例如 `multiple_player_game`），擁有者用 Claude 接著的那個帳號。
-2. 把原 repo 的 `main` 完整推進新 repo（連同本機那些未提交的 HDRI 改動）。
-3. 之後以新 repo 為主，開發都推新 repo 的 `main`。
-4. 要注意這等於讓專案從原 repo 分家，原 repo 就不再更新了。如果希望兩邊同步，需求方要自己定期把新 repo 推回原 repo。
+桌面 app 沒有這些問題：computer use 本來就能用，Blender、Poly Haven、以及本機那份未提交的 HDRI 改動都在同一台機器上。
 
-### 兩邊怎麼分工
+### 回桌面 app 之後，第一件事
 
-- **本機（Claude 桌面 app）**：Blender 相關的一切、`npm run forge`、遊戲內截圖、以及需要看用量百分比的排程。
-- **雲端 session**：純程式的工作（HDRI 整合、分段陰影、反鋸齒、材質尺寸、SSAO 調色）、單元與功能與瀏覽器測試。
+**先把本機未提交的 HDRI 改動 commit 並推上 `main`。** 細節看第 1 節。在這之前不要做任何會動到工作目錄的操作，特別是 `git reset`、`git checkout -- .`、`git stash`。
 
-兩邊不要同時改同一批檔案，和工人之間的規則一樣。
+確認要進版控的東西至少有：
+
+- `tools/textures/hdri-list.js`、`tools/textures/hdri.mjs`
+- `public/games/kart/textures/hdri/`（十個檔，約 4.9 MB）
+- `public/games/kart/textures/hdri.json`
+- `public/games/kart/hdri.js`（211 行）
+- `tests/unit/hdri.test.js`
+- `sky.js`、`scene3d.js`、`scenery.js`、`daylight.js` 的改動
+
+`public/games/kart/textures/SOURCES.md` 目前是壞的（被覆蓋掉，見第 1 節缺陷 1），先一起推沒關係，修它是下一步的工作。
+
+另外用 `git status` 檢查有沒有工人在允許清單外建的檔案，有就刪掉再推。
+
+### 雲端這邊留下的東西
+
+雲端容器裡有一筆 commit `a53d18d`（就是這份交接說明），因為 App 沒裝所以推不上去，容器回收後會消失。需求方手上已經有這份文件的附件，放進本機 repo 的 `docs/HANDOFF.md` 即可，不必再去雲端拿。
+
+---
+
+## 7-1. 開工說明（可以直接貼進桌面 app 的新 session）
+
+```
+接手「多人卡丁車遊戲」，先讀 docs/HANDOFF.md 整份，再動手。
+
+你是監管者，用 Opus 5。底下配兩個工人：opus45-builder（Opus 4.5）做主要開發，
+haiku45-helper（Haiku 4.5）做素材與文件。設定檔在 .claude/agents/，不要推上 GitHub。
+
+規則：
+- 工人不可 commit 也不可 push，版控一律你自己做
+- 兩個工人不得同時改同一個檔案，每個只改指派給它的檔案
+- 工人交件後你要親自檢查：看程式改動、看改前改後截圖、看測試結果，不可以只聽它說完成
+- 你有退件的權利，同一件最多退 3 次，之後換工人或縮小範圍，再不行就寫進交接並跳過
+- 派工時要寫明「實際跑一次」當驗收條件，工人會只交程式就說完成
+- 跑測試時不要讓工人同時改檔案，會造成假的逾時失敗
+- 工人交件後用 git status 檢查有沒有在允許清單外建檔
+
+第一步，先把本機未提交的 HDRI 改動 commit 推上 main。不要 reset、不要 checkout、
+不要 stash，那些改動沒有備份。清單看 docs/HANDOFF.md 第 7 節。
+
+推完之後照這個順序做：
+1. 修兩個缺陷：SOURCES.md 被整個覆蓋（要改成追加不是重寫）、載入器失敗時要回傳 null
+2. 完成 HDRI 驗收：五張地圖改前改後同鏡頭對照圖，你親自看過；三角形數量沒暴增；
+   單元、功能、瀏覽器三種測試全過
+3. 重跑瀏覽器測試，確認先前那 4 項逾時是不是真的沒問題
+4. 通過才更新 README.md 和 docs/HANDOFF.md，提交推上 main
+5. 接著做畫質提升第 2 項「分段陰影」，之後依序是解析度與反鋸齒、照片材質 2048、
+   地面與岩石凹凸、SSAO 與調色
+
+回覆、介面文字、註解、commit 訊息一律繁體中文（台灣用語），句子要加逗號。
+做完直接推 main，不用開 PR。每次改完都要更新 README.md。
+三種測試全過才可以推。
+```
 
 ---
 
